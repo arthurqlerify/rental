@@ -10,7 +10,7 @@ interface ApartmentListProps {
 }
 
 // The list shows the start of a note; the whole note is read in the note dialog.
-const NOTE_PREVIEW_LENGTH = 80;
+const NOTE_PREVIEW_LENGTH = 100;
 
 const notePreview = (note: string) =>
   note.length > NOTE_PREVIEW_LENGTH ? `${note.slice(0, NOTE_PREVIEW_LENGTH)}…` : note;
