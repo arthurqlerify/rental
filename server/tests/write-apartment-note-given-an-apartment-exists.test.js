@@ -3,7 +3,7 @@ import { fileURLToPath } from 'url';
 import { loadFeature, defineFeature } from 'jest-cucumber';
 import request from 'supertest';
 import app from '../src/bootstrap/app.js';
-import { onDay } from './support/clock.js';
+import { atTime } from './support/clock.js';
 import { createProperty, createLease } from './support/rentFixtures.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -11,9 +11,9 @@ const __dirname = path.dirname(__filename);
 
 const feature = loadFeature(path.resolve(__dirname, 'write-apartment-note-given-an-apartment-exists.feature'));
 
-// The note is written on this day, so it is saved at noon UTC on it.
-const NOTE_DAY = '2025-09-15';
-const NOTE_SAVED_AT = `${NOTE_DAY}T12:00:00.000Z`;
+// The note is written at this moment, which is kept to the second, since the Apartments list shows the
+// time it was saved as well as the date.
+const NOTE_SAVED_AT = '2025-09-15T14:37:25.000Z';
 const NOTE = 'The front door key sticks. Call the neighbour in 22A, Kim, if it will not turn.';
 
 let unitCount = 0;
@@ -29,7 +29,7 @@ const createApartment = async (status) => {
 };
 
 const writeNote = (apartmentId, note) =>
-  onDay(NOTE_DAY, () => request(app).post('/api/v1/write-apartment-note').send({ apartmentId, note }));
+  atTime(NOTE_SAVED_AT, () => request(app).post('/api/v1/write-apartment-note').send({ apartmentId, note }));
 
 const findApartment = async (apartmentId) => {
   const response = await request(app).get('/api/v1/get-all-apartments');

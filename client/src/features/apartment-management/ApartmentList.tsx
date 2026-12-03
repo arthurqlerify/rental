@@ -58,7 +58,7 @@ const apartmentColumns = (onWriteNote: (apartment: Apartment) => void): any[] =>
           <div>{notePreview(row.note)}</div>
           {row.noteUpdatedAt && (
             <div className="text-xs text-muted-foreground">
-              Updated {format(new Date(row.noteUpdatedAt), "PP")}
+              Updated {format(new Date(row.noteUpdatedAt), "PPp")}
             </div>
           )}
         </div>
