@@ -21,9 +21,11 @@ cd client && npm install && npm run dev  # http://localhost:5000
 
 The client reads the server address from the setting `VITE_API_BASE_URL`, the full base address including `/api/v1`.
 Without it, or when it is empty, the client calls `/api/v1`, which `npm run dev` forwards to the local server on port
-3000. To use another server, set it in the shell or in `client/.env.local`, which git ignores:
+3000. To use another server, set it in the shell or in `client/.env.local`, which git ignores. `client/.env.example`
+holds the setting, empty, to copy from:
 
 ```bash
+cd client && cp .env.example .env.local   # then set the address in .env.local, for example:
 VITE_API_BASE_URL=https://rental-app-ubtc.onrender.com/api/v1   # the deployed server
 ```
 
