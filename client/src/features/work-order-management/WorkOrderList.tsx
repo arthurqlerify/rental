@@ -56,9 +56,9 @@ const workOrderColumns = (
           variant="outline"
           size="sm"
           onClick={() => onScheduleWorkOrder(row)}
-          disabled={!!row.startDate}
+          disabled={!!row.actualEndDate}
         >
-          <CalendarPlus className="mr-2 h-4 w-4" /> Schedule
+          <CalendarPlus className="mr-2 h-4 w-4" /> {row.startDate ? "Reschedule" : "Schedule"}
         </Button>
         <Button
           variant="outline"

@@ -389,6 +389,9 @@ export const scheduleWorkOrderRequestSchema = workOrderSchema.pick({
 }).extend({
   materialsReady: z.string().regex(/^(true|false)$/i, "Materials ready must be 'true' or 'false'").optional(),
   nextActorEmail: z.string().email("Invalid email format").optional(),
+}).refine((data) => !data.startDate || !data.endDate || data.endDate >= data.startDate, {
+  message: "End date cannot be before start date",
+  path: ["endDate"],
 });
 export type ScheduleWorkOrderRequest = z.infer<typeof scheduleWorkOrderRequestSchema>;
 
