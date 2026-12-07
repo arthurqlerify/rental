@@ -299,7 +299,7 @@ paths:
   /schedule-work-order:
     post:
       summary: Schedule Work Order
-      description: Executes the "Schedule Work Order" command. ...
+      description: Executes the "Schedule Work Order" command. Gives the work order a crew and start and end dates (YYYY-MM-DD, both days included), or moves it to other dates or another crew when it was scheduled before. A work order may start and end on the same day. A crew works on one work order at a time, so two work orders of the same crew clash when they share at least one day; crew names are compared ignoring upper and lower case and spaces at either end. Completed work orders (with an actualEndDate) and work orders without dates do not hold the crew, and a work order scheduled again does not clash with itself. Refused when no work order exists with the given id, without id, startDate, endDate or crewName, when a date is not a real date in the form YYYY-MM-DD, when endDate is before startDate, when the work order is already completed, and when the crew already has a work order in those days; the message names each clashing work order by its id, apartment and dates.
       operationId: scheduleWorkOrder
       tags:
         - RentalManagementService
