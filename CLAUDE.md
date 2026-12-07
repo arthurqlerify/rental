@@ -19,9 +19,18 @@ cd server && npm install && npm start    # data in memory; DB_TYPE=sqlite or mon
 cd client && npm install && npm run dev  # http://localhost:5000
 ```
 
-`client/src/lib/api.ts` points the client at the deployed server (`https://rental-app-ubtc.onrender.com/api/v1`).
-Setting it to `"/api/v1"` uses a local server instead, since Vite forwards that path to port 3000. Leave it as it is
-unless a card asks for the change.
+The client reads the server address from the setting `VITE_API_BASE_URL`, the full base address including `/api/v1`.
+Without it, or when it is empty, the client calls `/api/v1`, which `npm run dev` forwards to the local server on port
+3000. To use another server, set it in the shell or in `client/.env.local`, which git ignores. `client/.env.example`
+holds the setting, empty, to copy from:
+
+```bash
+cd client && cp .env.example .env.local   # then set the address in .env.local, for example:
+VITE_API_BASE_URL=https://rental-app-ubtc.onrender.com/api/v1   # the deployed server
+```
+
+A trailing slash is dropped. Vite reads the setting when `npm run dev` starts or `npm run build` runs, so restart or
+rebuild after changing it. The deployed client gets its address from the setting in its host's build settings.
 
 ## Checks
 
