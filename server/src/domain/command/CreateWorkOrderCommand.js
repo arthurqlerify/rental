@@ -20,6 +20,8 @@ class CreateWorkOrderCommand {
       throw new Error(`Renovation case ${renovationCaseId} not found.`);
     }
 
+    // A work order carries out the selected renovation plan. While no plan is selected, or when the PropertyMgr
+    // chose no renovation ('none'), there is no planned work to order, so the work order is refused.
     if (!hasSelectedPlan(renovationCase)) {
       throw new Error(`Renovation case ${renovationCaseId} has no plan selected yet.`);
     }
