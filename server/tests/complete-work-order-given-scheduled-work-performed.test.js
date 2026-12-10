@@ -91,7 +91,20 @@ defineFeature(feature, test => {
         expect(response.statusCode).toBe(200);
         renovationCaseId = response.body.id;
 
-        // 6. Create a Work Order
+        // 6. Select the Renovation Plan (a work order follows a selected plan)
+        response = await request(app).post('/api/v1/select-renovation-plan').send({
+          id: renovationCaseId,
+          apartmentId: apartmentId,
+          selectedLevel: 'good',
+          budgetApproved: 'true',
+          expectedCompletionDate: '2025-09-05',
+          projectedRent: '1300',
+          decisionReason: 'Basic refresh is enough',
+          nextActorEmail: 'constr@example.com'
+        });
+        expect(response.statusCode).toBe(200);
+
+        // 7. Create a Work Order
         response = await request(app).post('/api/v1/create-work-order').send({
           renovationCaseId: renovationCaseId,
           turnoverId: turnoverId,
@@ -104,7 +117,7 @@ defineFeature(feature, test => {
         expect(response.statusCode).toBe(200);
         workOrderId = response.body.id;
 
-        // 7. Schedule the Work Order
+        // 8. Schedule the Work Order
         response = await request(app).post('/api/v1/schedule-work-order').send({
           id: workOrderId,
           apartmentId: apartmentId,
