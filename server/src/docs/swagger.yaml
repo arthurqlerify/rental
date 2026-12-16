@@ -277,7 +277,7 @@ paths:
   /create-work-order:
     post:
       summary: Create Work Order
-      description: Executes the "Create Work Order" command. ...
+      description: Executes the "Create Work Order" command. Records a work order for a renovation case whose plan has been selected, linked to the case's turnover and apartment. A plan counts as selected when the case's selectedLevel is good, better or premium, ignoring upper and lower case and spaces at either end; budgetApproved is not checked. Refused without renovationCaseId, turnoverId or apartmentId, when one of them is not text, when no renovation case exists with the given renovationCaseId, when the case has no plan selected yet (no selectedLevel, or another value such as none), and when turnoverId or apartmentId is not the case's own. Only the first broken rule is reported, in that order.
       operationId: createWorkOrder
       tags:
         - RentalManagementService
