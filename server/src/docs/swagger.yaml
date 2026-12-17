@@ -321,7 +321,7 @@ paths:
   /complete-work-order:
     post:
       summary: Complete Work Order
-      description: Executes the "Complete Work Order" command. ...
+      description: Executes the "Complete Work Order" command. Records that the work was done, with its actual dates, notes and photos, and what it cost - labourCost and materialsCost. Each cost is required and must be 0 or more, with at most two decimals, given as text or a number; it is kept as text with two decimals ('450.00'). Completing a work order again replaces its costs rather than adding to them. Refused when no work order exists with the given id, and when labourCost or materialsCost is missing, negative or not an amount with at most two decimals ("Labour cost must be an amount of 0 or more." or "Materials cost must be an amount of 0 or more."), in that order.
       operationId: completeWorkOrder
       tags:
         - RentalManagementService
@@ -1250,6 +1250,14 @@ components:
           type: string
           description: The varianceNotes of the Work Order.
           example: +1 day better scope
+        labourCost:
+          type: string
+          description: What the labour cost, with two decimals. Recorded by Complete Work Order; absent on a work order not completed yet, or completed before costs were recorded.
+          example: '900.00'
+        materialsCost:
+          type: string
+          description: What the materials cost, with two decimals. Recorded by Complete Work Order; absent on a work order not completed yet, or completed before costs were recorded.
+          example: '300.00'
       required:
         - id
         - renovationCaseId
@@ -1755,6 +1763,14 @@ components:
         varianceNotes:
           type: string
           example: +1 day better scope
+        labourCost:
+          type: string
+          description: What the labour cost - 0 or more, with at most two decimals.
+          example: '900'
+        materialsCost:
+          type: string
+          description: What the materials cost - 0 or more, with at most two decimals.
+          example: '300.50'
         nextActorEmail:
           type: string
           example: crew@rentco.com
@@ -1764,6 +1780,8 @@ components:
         - actualStartDate
         - actualEndDate
         - completionNotes
+        - labourCost
+        - materialsCost
     PassFinalInspectionRequest:
       type: object
       properties:
