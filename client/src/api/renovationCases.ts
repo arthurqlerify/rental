@@ -1,12 +1,20 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api } from "@/lib/api";
-import { RenovationCase, RenovationReport, CreateRenovationReportRequest, RequestRenovationEstimateRequest, ProvideRenovationEstimateRequest, SelectRenovationPlanRequest } from "@/lib/validators";
+import { RenovationCase, RenovationCostSummary, RenovationReport, CreateRenovationReportRequest, RequestRenovationEstimateRequest, ProvideRenovationEstimateRequest, SelectRenovationPlanRequest } from "@/lib/validators";
 import { useToast } from "@/hooks/use-toast";
 
 export const useGetAllRenovationCases = () => {
   return useQuery<RenovationCase[]>({
     queryKey: ["renovationCases"],
     queryFn: () => api.get("/get-all-renovation-cases"),
+  });
+};
+
+// Under the renovation cases key, so whatever refreshes the cases refreshes the count as well.
+export const useGetRenovationCostSummary = () => {
+  return useQuery<RenovationCostSummary>({
+    queryKey: ["renovationCases", "costSummary"],
+    queryFn: () => api.get("/get-renovation-cost-summary"),
   });
 };
 

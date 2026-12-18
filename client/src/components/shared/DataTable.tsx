@@ -3,6 +3,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableFooter,
   TableHead,
   TableHeader,
   TableRow,
@@ -15,6 +16,9 @@ interface DataTableColumn<TData> {
   accessorKey: keyof TData | string;
   header: React.ReactNode;
   cell?: (row: TData) => React.ReactNode;
+  // What the column shows in a row below all others, such as a total. The row appears when there are rows and
+  // at least one column has a footer.
+  footer?: (rows: TData[]) => React.ReactNode;
 }
 
 interface DataTableProps<TData> {
@@ -57,6 +61,8 @@ export function DataTable<TData>({
     );
   }
 
+  const footerRows = data?.length && columns.some((column) => column.footer) ? data : undefined;
+
   return (
     <div className="rounded-md border bg-card text-card-foreground shadow-sm">
       <Table>
@@ -88,6 +94,15 @@ export function DataTable<TData>({
             </TableRow>
           )}
         </TableBody>
+        {footerRows && (
+          <TableFooter>
+            <TableRow>
+              {columns.map((column, index) => (
+                <TableCell key={column.accessorKey.toString() + index}>{column.footer?.(footerRows)}</TableCell>
+              ))}
+            </TableRow>
+          </TableFooter>
+        )}
       </Table>
     </div>
   );

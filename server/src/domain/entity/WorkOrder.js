@@ -20,6 +20,8 @@ class WorkOrder {
     completionNotes,
     photosUrl,
     varianceNotes,
+    labourCost,
+    materialsCost,
   }) {
     this.id = id;
     this.renovationCaseId = renovationCaseId;
@@ -39,6 +41,8 @@ class WorkOrder {
     this.completionNotes = completionNotes;
     this.photosUrl = photosUrl;
     this.varianceNotes = varianceNotes;
+    this.labourCost = labourCost;
+    this.materialsCost = materialsCost;
   }
 
   toJSON() {
@@ -61,6 +65,8 @@ class WorkOrder {
       completionNotes: this.completionNotes,
       photosUrl: this.photosUrl,
       varianceNotes: this.varianceNotes,
+      labourCost: this.labourCost,
+      materialsCost: this.materialsCost,
     };
   }
 }
