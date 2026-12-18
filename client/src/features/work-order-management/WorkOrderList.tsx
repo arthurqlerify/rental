@@ -5,6 +5,7 @@ import { useGetAllWorkOrders } from "@/api/workOrders";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Pencil, CheckSquare, CalendarPlus } from "lucide-react";
+import { formatMoney } from "@/features/rent-management/formatRent";
 
 interface WorkOrderListProps {
   onScheduleWorkOrder: (workOrder: WorkOrder) => void;
@@ -46,6 +47,16 @@ const workOrderColumns = (
     accessorKey: "actualEndDate",
     header: "Actual End",
     cell: (row: WorkOrder) => (row.actualEndDate ? format(new Date(row.actualEndDate), "PPP") : "N/A"),
+  },
+  {
+    accessorKey: "labourCost",
+    header: "Labour Cost",
+    cell: (row: WorkOrder) => formatMoney(row.labourCost),
+  },
+  {
+    accessorKey: "materialsCost",
+    header: "Materials Cost",
+    cell: (row: WorkOrder) => formatMoney(row.materialsCost),
   },
   {
     accessorKey: "actions",
