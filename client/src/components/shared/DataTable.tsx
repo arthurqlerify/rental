@@ -17,7 +17,7 @@ interface DataTableColumn<TData> {
   header: React.ReactNode;
   cell?: (row: TData) => React.ReactNode;
   // What the column shows in a row below all others, such as a total. The row appears when there are rows and
-  // at least one column has a footer.
+  // at least one column has a footer, and its text is bold.
   footer?: (rows: TData[]) => React.ReactNode;
 }
 
@@ -95,7 +95,7 @@ export function DataTable<TData>({
           )}
         </TableBody>
         {footerRows && (
-          <TableFooter>
+          <TableFooter className="font-bold">
             <TableRow>
               {columns.map((column, index) => (
                 <TableCell key={column.accessorKey.toString() + index}>{column.footer?.(footerRows)}</TableCell>
