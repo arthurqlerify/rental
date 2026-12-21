@@ -97,6 +97,11 @@ export const renovationCaseSchema = z.object({
   currentRent: z.string().regex(/^\d+(\.\d{1,2})?$/, "Current rent must be a valid number string").optional(),
   projectedRent: z.string().regex(/^\d+(\.\d{1,2})?$/, "Projected rent must be a valid number string").optional(),
   decisionReason: z.string().optional(),
+  // Worked out by the server from the work orders: amounts with two decimals, null when not known.
+  estimatedCost: z.string().nullable().optional(),
+  workOrdersCost: z.string().nullable().optional(),
+  costDifference: z.string().nullable().optional(),
+  overBudget: z.boolean().optional(),
 });
 export type RenovationCase = z.infer<typeof renovationCaseSchema>;
 
@@ -119,6 +124,8 @@ export const workOrderSchema = z.object({
   completionNotes: z.string().optional(),
   photosUrl: z.string().url("Photos URL must be a valid URL").optional(),
   varianceNotes: z.string().optional(),
+  labourCost: z.string().optional(), // Recorded when the work order is completed
+  materialsCost: z.string().optional(),
 });
 export type WorkOrder = z.infer<typeof workOrderSchema>;
 
@@ -206,6 +213,11 @@ export const rentSummarySchema = z.object({
   overdueLeasesCount: z.number(),
 });
 export type RentSummary = z.infer<typeof rentSummarySchema>;
+
+export const renovationCostSummarySchema = z.object({
+  overBudgetCasesCount: z.number(),
+});
+export type RenovationCostSummary = z.infer<typeof renovationCostSummarySchema>;
 
 export const issueMonthlyRentChargesResultSchema = z.object({
   month: z.string(),
@@ -404,6 +416,8 @@ export const completeWorkOrderRequestSchema = workOrderSchema.pick({
 }).extend({
   photosUrl: z.string().url("Photos URL must be a valid URL").optional(),
   varianceNotes: z.string().optional(),
+  labourCost: z.string().trim().regex(/^\d+(\.\d{1,2})?$/, "Labour cost must be 0 or more, with at most two decimals"),
+  materialsCost: z.string().trim().regex(/^\d+(\.\d{1,2})?$/, "Materials cost must be 0 or more, with at most two decimals"),
   nextActorEmail: z.string().email("Invalid email format").optional(),
 });
 export type CompleteWorkOrderRequest = z.infer<typeof completeWorkOrderRequestSchema>;

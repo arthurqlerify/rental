@@ -63,6 +63,8 @@ export const useCompleteWorkOrder = () => {
     mutationFn: (data: CompleteWorkOrderRequest) => api.post("/complete-work-order", data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["workOrders"] });
+      // The costs count towards the renovation case and whether it is over budget.
+      queryClient.invalidateQueries({ queryKey: ["renovationCases"] });
       toast({
         title: "Success!",
         description: "Work order completed successfully.",

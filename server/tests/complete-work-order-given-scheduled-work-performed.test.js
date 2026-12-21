@@ -140,6 +140,9 @@ defineFeature(feature, test => {
           completionNotes: 'Work completed ahead of schedule. Minor paint touch-ups done.',
           photosUrl: 'https://images.example.com/wo-completed-gamma-001',
           varianceNotes: 'Completed 1 day early due to efficient crew work.',
+          // Completing a work order records what it cost; the costs are checked in the work order cost scenarios.
+          labourCost: '650',
+          materialsCost: '180.40',
           nextActorEmail: 'crew@example.com'
         });
       });

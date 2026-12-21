@@ -1,15 +1,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import WorkOrder from '../entity/WorkOrder.js';
 import db from '../../infrastructure/db/index.js';
-
-// The levels a renovation plan can be selected at. Select Renovation Plan stores the level as given, so
-// upper and lower case and spaces at either end do not matter. No level, or any other value such as
-// 'none' for no renovation, means no plan requiring work has been selected.
-const PLAN_LEVELS = ['good', 'better', 'premium'];
-
-const hasSelectedPlan = (renovationCase) =>
-  typeof renovationCase.selectedLevel === 'string' &&
-  PLAN_LEVELS.includes(renovationCase.selectedLevel.trim().toLowerCase());
+import { selectedPlanLevel } from '../service/RenovationBudget.js';
 
 class CreateWorkOrderCommand {
   static async execute({ renovationCaseId, turnoverId, apartmentId, scopeSummary, accessDetails, materialsList, nextActorEmail }) {
@@ -22,7 +14,7 @@ class CreateWorkOrderCommand {
 
     // A work order carries out the selected renovation plan. While no plan is selected, or when the PropertyMgr
     // chose no renovation ('none'), there is no planned work to order, so the work order is refused.
-    if (!hasSelectedPlan(renovationCase)) {
+    if (!selectedPlanLevel(renovationCase)) {
       throw new Error(`Renovation case ${renovationCaseId} has no plan selected yet.`);
     }
 

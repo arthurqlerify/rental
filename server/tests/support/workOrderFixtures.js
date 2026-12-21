@@ -1,5 +1,5 @@
-// Setup shared by the create and schedule work order scenarios: renovation cases with a plan selected,
-// and work orders created, scheduled and completed for them.
+// Setup shared by the work order scenarios: renovation cases with a plan selected, and work orders created,
+// scheduled and completed for them.
 import request from 'supertest';
 import app from '../../src/bootstrap/app.js';
 
@@ -96,9 +96,10 @@ export async function createScheduledWorkOrder({ crewName, startDate, endDate })
   return response.body;
 }
 
-// Records the work order as done, with its actual end date.
-export async function completeWorkOrder(workOrder) {
-  const response = await request(app)
+// Sends Complete Work Order for the work order, done on its scheduled dates with a labour cost of 400 and a
+// materials cost of 100 unless fields say otherwise. A field set to undefined is not sent.
+export const sendCompleteWorkOrder = (workOrder, fields) =>
+  request(app)
     .post('/api/v1/complete-work-order')
     .send({
       id: workOrder.id,
@@ -106,10 +107,18 @@ export async function completeWorkOrder(workOrder) {
       actualStartDate: workOrder.startDate,
       actualEndDate: workOrder.endDate,
       completionNotes: 'Done as planned',
-      nextActorEmail: 'pm@rentco.com'
+      labourCost: '400',
+      materialsCost: '100',
+      nextActorEmail: 'pm@rentco.com',
+      ...fields
     });
+
+// Records the work order as done, with its actual end date and, unless costs say otherwise, the default costs.
+export async function completeWorkOrder(workOrder, costs) {
+  const response = await sendCompleteWorkOrder(workOrder, costs);
   expect(response.statusCode).toBe(200);
   expect(response.body.actualEndDate).toBe(workOrder.endDate);
+  return response.body;
 }
 
 export async function findWorkOrder(id) {

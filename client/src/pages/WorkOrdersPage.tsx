@@ -78,11 +78,11 @@ const WorkOrdersPage = () => {
       </Dialog>
 
       <Dialog open={isCompleteWorkOrderFormOpen} onOpenChange={setIsCompleteWorkOrderFormOpen}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent className="sm:max-w-[425px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Complete Work Order</DialogTitle>
             <DialogDescription>
-              Mark the work order as complete and add completion details.
+              Mark the work order as complete and record what it cost.
             </DialogDescription>
           </DialogHeader>
           <CompleteWorkOrderForm workOrder={selectedWorkOrder} onSuccess={handleFormSuccess} />

@@ -1,10 +1,10 @@
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { DollarSign, Home, Key, Wrench, FileText, CalendarCheck, Wallet, AlertTriangle, FileWarning } from "lucide-react";
+import { DollarSign, Home, Key, Wrench, FileText, CalendarCheck, Wallet, AlertTriangle, FileWarning, TrendingUp } from "lucide-react";
 import { useGetAllLeases } from "@/api/leases";
 import { useGetAllTurnovers } from "@/api/turnovers";
 import { useGetAllInspections } from "@/api/inspections";
-import { useGetAllRenovationCases } from "@/api/renovationCases";
+import { useGetAllRenovationCases, useGetRenovationCostSummary } from "@/api/renovationCases";
 import { useGetAllWorkOrders } from "@/api/workOrders";
 import { useGetAllApartments } from "@/api/apartments";
 import { useGetAllProperties } from "@/api/properties";
@@ -23,6 +23,7 @@ const Dashboard = () => {
   const { data: apartments, isLoading: isLoadingApartments } = useGetAllApartments();
   const { data: properties, isLoading: isLoadingProperties } = useGetAllProperties();
   const { data: rentSummary, isLoading: isLoadingRentSummary } = useGetRentSummary();
+  const { data: renovationCostSummary, isLoading: isLoadingRenovationCostSummary } = useGetRenovationCostSummary();
 
   const totalLeases = leases?.length || 0;
   const activeTurnovers = turnovers?.filter(t => !t.readyToRentDate).length || 0;
@@ -85,6 +86,12 @@ const Dashboard = () => {
       title: "Open Renovation Cases",
       value: isLoadingRenovationCases ? <Skeleton className="h-6 w-16" /> : openRenovationCases,
       icon: <DollarSign className="h-4 w-4 text-muted-foreground" />,
+      link: "/renovation-cases"
+    },
+    {
+      title: "Over Budget Renovations",
+      value: isLoadingRenovationCostSummary ? <Skeleton className="h-6 w-16" /> : renovationCostSummary?.overBudgetCasesCount ?? "N/A",
+      icon: <TrendingUp className="h-4 w-4 text-muted-foreground" />,
       link: "/renovation-cases"
     },
     {
