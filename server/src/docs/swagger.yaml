@@ -57,7 +57,7 @@ paths:
   /schedule-inspection:
     post:
       summary: Schedule Inspection
-      description: Executes the "Schedule Inspection" command. ...
+      description: Executes the "Schedule Inspection" command. Records an inspection appointment for an active turnover. Refused when no turnover exists with the given turnoverId, when the turnover is already completed (it has a readyToRentDate), and when the turnover already has an open inspection (one with neither a completedAt nor a cancelledAt); reschedule or cancel that one instead.
       operationId: scheduleInspection
       tags:
         - RentalManagementService
@@ -76,6 +76,50 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ScheduleInspectionRequest'
+  /reschedule-inspection:
+    post:
+      summary: Reschedule Inspection
+      description: Executes the "Reschedule Inspection" command. Moves an inspection to another time (scheduledAt), gives it to another inspector (assignedToEmail), or both; a field left out keeps its value. When the time changes, the inspection is moved: the time it had until then is kept in previousScheduledAt and moveCount goes up by one. An inspection can be moved at most 3 times; giving it to another inspector, or sending its current time again, is not a move. Refused when no inspection exists with the given id, when neither scheduledAt nor assignedToEmail is given, when the inspection is already completed (it has a completedAt), when it is cancelled (it has a cancelledAt), and when the time changes on an inspection already moved 3 times (moveCount 3).
+      operationId: rescheduleInspection
+      tags:
+        - RentalManagementService
+      responses:
+        '200':
+          description: 'OK: The inspection was rescheduled.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Inspection'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RescheduleInspectionRequest'
+  /cancel-inspection:
+    post:
+      summary: Cancel Inspection
+      description: Executes the "Cancel Inspection" command. Records the cancellation with its reason (cancelledAt, cancellationReason). The inspection is kept, so it stays in Get All Inspections marked as cancelled, and the turnover can have another inspection scheduled. Refused when no inspection exists with the given id, without a reason, when the inspection is already completed (it has a completedAt), and when it is already cancelled.
+      operationId: cancelInspection
+      tags:
+        - RentalManagementService
+      responses:
+        '200':
+          description: 'OK: The inspection was cancelled.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Inspection'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelInspectionRequest'
   /mark-lease-ended:
     post:
       summary: Mark Lease Ended
@@ -145,7 +189,7 @@ paths:
   /create-renovation-report:
     post:
       summary: Create Renovation Report
-      description: Executes the "Create Renovation Report" command. ...
+      description: Executes the "Create Renovation Report" command. Records a damage report for a completed inspection that found damage. Refused when no inspection exists with the given inspectionId, when the inspection is not completed (it has no completedAt), and when it found no damage (hasDamages is not true).
       operationId: createRenovationReport
       tags:
         - RentalManagementService
@@ -233,7 +277,7 @@ paths:
   /create-work-order:
     post:
       summary: Create Work Order
-      description: Executes the "Create Work Order" command. ...
+      description: Executes the "Create Work Order" command. Records a work order for a renovation case whose plan has been selected, linked to the case's turnover and apartment. A plan counts as selected when the case's selectedLevel is good, better or premium, ignoring upper and lower case and spaces at either end; budgetApproved is not checked. Refused without renovationCaseId, turnoverId or apartmentId, when one of them is not text, when no renovation case exists with the given renovationCaseId, when the case has no plan selected yet (no selectedLevel, or another value such as none), and when turnoverId or apartmentId is not the case's own. Only the first broken rule is reported, in that order.
       operationId: createWorkOrder
       tags:
         - RentalManagementService
@@ -255,7 +299,7 @@ paths:
   /schedule-work-order:
     post:
       summary: Schedule Work Order
-      description: Executes the "Schedule Work Order" command. ...
+      description: Executes the "Schedule Work Order" command. Gives the work order a crew and start and end dates (YYYY-MM-DD, both days included), or moves it to other dates or another crew when it was scheduled before. A work order may start and end on the same day. A crew works on one work order at a time, so two work orders of the same crew clash when they share at least one day; crew names are compared ignoring upper and lower case and spaces at either end. Completed work orders (with an actualEndDate) and work orders without dates do not hold the crew, and a work order scheduled again does not clash with itself. Refused when no work order exists with the given id, without id, startDate, endDate or crewName, when a date is not a real date in the form YYYY-MM-DD, when endDate is before startDate, when the work order is already completed, and when the crew already has a work order in those days; the message names each clashing work order by its id, apartment and dates.
       operationId: scheduleWorkOrder
       tags:
         - RentalManagementService
@@ -277,7 +321,7 @@ paths:
   /complete-work-order:
     post:
       summary: Complete Work Order
-      description: Executes the "Complete Work Order" command. ...
+      description: Executes the "Complete Work Order" command. Records that the work was done, with its actual dates, notes and photos, and what it cost - labourCost and materialsCost. Each cost is required and must be 0 or more, with at most two decimals, given as text or a number; it is kept as text with two decimals ('450.00'). Completing a work order again replaces its costs rather than adding to them. The costs of completed work orders add up to the workOrdersCost of their renovation case. Refused when no work order exists with the given id, and when labourCost or materialsCost is missing, negative or not an amount with at most two decimals ("Labour cost must be an amount of 0 or more." or "Materials cost must be an amount of 0 or more."), in that order.
       operationId: completeWorkOrder
       tags:
         - RentalManagementService
@@ -384,6 +428,28 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateApartmentRequest'
+  /write-apartment-note:
+    post:
+      summary: Write Apartment Note
+      description: Executes the "Write Apartment Note" command. Saves a note on the apartment for the next person, such as a key that sticks or a neighbour to call, and the time it was saved (note, noteUpdatedAt). Each apartment has one note, which a new one replaces. The note is trimmed; an empty note clears it, setting both fields to null. Allowed on an apartment of any status, and the note stays when a lease is created or the apartment is vacated. Refused when no apartment exists with the given apartmentId, without a note field, and when the note is longer than 500 characters.
+      operationId: writeApartmentNote
+      tags:
+        - RentalManagementService
+      responses:
+        '200':
+          description: 'OK: The note was saved.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Apartment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteApartmentNoteRequest'
   /create-lease:
     post:
       summary: Create Lease
@@ -467,7 +533,7 @@ paths:
   /get-all-apartments:
     get:
       summary: Get All Apartments
-      description: Retrieves data based on the "Get All Apartments" query. This is a synchronous query operation.
+      description: Retrieves data based on the "Get All Apartments" query. This is a synchronous query operation. Each apartment comes with daysEmpty, the whole days an apartment without a tenant (Vacant or Ready) has been empty, counted from emptySince to the server's date (UTC); it is null for an apartment with a tenant (Occupied). An apartment saved before emptySince was kept counts from the latest vacatedAt of its turnovers, and shows null when it has none.
       operationId: getAllApartments
       tags:
         - RentalManagementService
@@ -525,7 +591,7 @@ paths:
   /get-all-renovation-cases:
     get:
       summary: Get All Renovation Cases
-      description: Retrieves data based on the "Get All Renovation Cases" query. This is a synchronous query operation.
+      description: Retrieves data based on the "Get All Renovation Cases" query. This is a synchronous query operation. Each renovation case comes with what its work orders cost against the estimate of its selected plan, worked out when it is read - estimatedCost, workOrdersCost, costDifference and overBudget. The estimate is costGood, costBetter or costPremium, for the selectedLevel good, better or premium (ignoring upper and lower case and spaces at either end). workOrdersCost adds up the labourCost and materialsCost of the case's completed work orders; a work order not completed yet adds nothing, nor does one completed before its costs were recorded. A case is over budget when workOrdersCost is more than 10% over estimatedCost, so exactly 10% over is not. Without a plan, or without an estimate for its level, estimatedCost and costDifference are null and the case is never over budget; while none of its work orders has costs recorded, workOrdersCost and costDifference are null.
       operationId: getAllRenovationCases
       tags:
         - RentalManagementService
@@ -538,6 +604,22 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/RenovationCase'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /get-renovation-cost-summary:
+    get:
+      summary: Get Renovation Cost Summary
+      description: Retrieves how many renovation cases are over budget - their work orders cost more than 10% over the estimate of the selected plan, as overBudget in Get All Renovation Cases. Every case counts, also those whose work is finished.
+      operationId: getRenovationCostSummary
+      tags:
+        - RentalManagementService
+      responses:
+        '200':
+          description: Successful retrieval of data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenovationCostSummary'
         '400':
           $ref: '#/components/responses/BadRequest'
   /get-all-work-orders:
@@ -910,6 +992,14 @@ components:
           type: string
           description: The scheduledAt of the Inspection.
           example: 2025-09-28T09:00
+        previousScheduledAt:
+          type: string
+          description: The time the Inspection was scheduled for before it was last moved by Reschedule Inspection, shown in the list as "moved from". Not set while the Inspection has never been moved to another time.
+          example: 2025-09-27T09:00
+        moveCount:
+          type: integer
+          description: How many times Reschedule Inspection has moved the Inspection to another time, shown in the list. At most 3. Not set while the Inspection has never been moved to another time.
+          example: 1
         assignedToEmail:
           type: string
           description: The assignedToEmail of the Inspection.
@@ -954,6 +1044,14 @@ components:
           type: string
           description: 'The move-out checklist items ticked when the Inspection was completed, one "Room: item" per line.'
           example: "Entrance: Doorbell and intercom work\nKitchen: Sink and tap free of leaks"
+        cancelledAt:
+          type: string
+          description: When the Inspection was cancelled (an ISO timestamp, the server's time). An Inspection with a cancelledAt is cancelled.
+          example: '2025-09-26T14:05:00.000Z'
+        cancellationReason:
+          type: string
+          description: Why the Inspection was cancelled.
+          example: Tenant asked to move out a week later
       required:
         - id
         - turnoverId
@@ -1088,6 +1186,29 @@ components:
           type: string
           description: The decisionReason of the Renovation Case.
           example: ROI ok
+        estimatedCost:
+          type: string
+          nullable: true
+          readOnly: true
+          description: Only in Get All Renovation Cases. The estimate of the selected plan - costGood, costBetter or costPremium for the selectedLevel - with two decimals; null without a plan or without an estimate for its level.
+          example: '1800.00'
+        workOrdersCost:
+          type: string
+          nullable: true
+          readOnly: true
+          description: Only in Get All Renovation Cases. The labourCost and materialsCost of the case's completed work orders added up, with two decimals; null while none of them has costs recorded.
+          example: '1950.50'
+        costDifference:
+          type: string
+          nullable: true
+          readOnly: true
+          description: Only in Get All Renovation Cases. workOrdersCost minus estimatedCost, with two decimals, so more than 0 is over the estimate and less than 0 under it; null unless both are known.
+          example: '150.50'
+        overBudget:
+          type: boolean
+          readOnly: true
+          description: Only in Get All Renovation Cases. True when workOrdersCost is more than 10% over estimatedCost; false when it is not, and when either is null.
+          example: false
       required:
         - id
         - turnoverId
@@ -1168,6 +1289,14 @@ components:
           type: string
           description: The varianceNotes of the Work Order.
           example: +1 day better scope
+        labourCost:
+          type: string
+          description: What the labour cost, with two decimals. Recorded by Complete Work Order; absent on a work order not completed yet, or completed before costs were recorded.
+          example: '900.00'
+        materialsCost:
+          type: string
+          description: What the materials cost, with two decimals. Recorded by Complete Work Order; absent on a work order not completed yet, or completed before costs were recorded.
+          example: '300.00'
       required:
         - id
         - renovationCaseId
@@ -1210,6 +1339,28 @@ components:
           type: string
           description: The status of the Apartment.
           example: Occupied
+        emptySince:
+          type: string
+          nullable: true
+          description: When the apartment last became empty. Set when it is created without a tenant (Vacant or Ready) and to the turnover's vacatedAt when Record Apartment Vacated is recorded; null once Create Lease gives it a tenant.
+          example: '2025-09-05T10:00'
+        daysEmpty:
+          type: integer
+          nullable: true
+          readOnly: true
+          description: Only in Get All Apartments. The whole days the apartment has been empty, counted from emptySince to the server's date (UTC); null for an apartment with a tenant (Occupied) or when no date is known.
+          example: 10
+        note:
+          type: string
+          nullable: true
+          description: What the next person should know about the apartment, at most 500 characters. Saved by Write Apartment Note; null or absent when there is none.
+          example: The front door key sticks; ask the neighbour in 22A for help.
+        noteUpdatedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: When the note was last saved; null or absent when there is no note.
+          example: '2025-09-15T12:00:00.000Z'
       required:
         - id
         - propertyId
@@ -1327,6 +1478,37 @@ components:
         - turnoverId
         - apartmentId
         - scheduledAt
+    RescheduleInspectionRequest:
+      type: object
+      description: Give scheduledAt, assignedToEmail or both; a field left out keeps its value.
+      properties:
+        id:
+          type: string
+          description: The inspection to reschedule.
+          example: insp-9001
+        scheduledAt:
+          type: string
+          description: The new time of the inspection.
+          example: 2025-09-29T14:00
+        assignedToEmail:
+          type: string
+          description: The inspector the inspection is given to.
+          example: inspector2@rentco.com
+      required:
+        - id
+    CancelInspectionRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          description: The inspection to cancel.
+          example: insp-9001
+        reason:
+          type: string
+          example: Tenant asked to move out a week later
+      required:
+        - id
+        - reason
     MarkLeaseEndedRequest:
       type: object
       properties:
@@ -1620,6 +1802,14 @@ components:
         varianceNotes:
           type: string
           example: +1 day better scope
+        labourCost:
+          type: string
+          description: What the labour cost - 0 or more, with at most two decimals.
+          example: '900'
+        materialsCost:
+          type: string
+          description: What the materials cost - 0 or more, with at most two decimals.
+          example: '300.50'
         nextActorEmail:
           type: string
           example: crew@rentco.com
@@ -1629,6 +1819,8 @@ components:
         - actualStartDate
         - actualEndDate
         - completionNotes
+        - labourCost
+        - materialsCost
     PassFinalInspectionRequest:
       type: object
       properties:
@@ -1732,6 +1924,21 @@ components:
         - floorAreaSqm
         - bedrooms
         - status
+    WriteApartmentNoteRequest:
+      type: object
+      properties:
+        apartmentId:
+          type: string
+          description: The apartment to write the note on.
+          example: apt-22B
+        note:
+          type: string
+          maxLength: 500
+          description: The note, which replaces the apartment's earlier one. An empty note clears it.
+          example: The front door key sticks; ask the neighbour in 22A for help.
+      required:
+        - apartmentId
+        - note
     CreateLeaseRequest:
       type: object
       properties:
@@ -1938,6 +2145,15 @@ components:
         - totalOutstanding
         - totalOverdue
         - overdueLeasesCount
+    RenovationCostSummary:
+      type: object
+      properties:
+        overBudgetCasesCount:
+          type: integer
+          description: How many renovation cases are over budget, also those whose work is finished.
+          example: 2
+      required:
+        - overBudgetCasesCount
     IssueMonthlyRentChargesResult:
       type: object
       properties:

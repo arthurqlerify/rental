@@ -41,6 +41,8 @@ export const CompleteWorkOrderForm = ({
       completionNotes: workOrder?.completionNotes || "",
       photosUrl: workOrder?.photosUrl || "",
       varianceNotes: workOrder?.varianceNotes || "",
+      labourCost: workOrder?.labourCost || "",
+      materialsCost: workOrder?.materialsCost || "",
       nextActorEmail: workOrder?.nextActorEmail || "",
     },
   });
@@ -102,6 +104,32 @@ export const CompleteWorkOrderForm = ({
               <FormLabel>Actual End Date</FormLabel>
               <FormControl>
                 <Input type="date" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="labourCost"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Labour Cost</FormLabel>
+              <FormControl>
+                <Input inputMode="decimal" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="materialsCost"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Materials Cost</FormLabel>
+              <FormControl>
+                <Input inputMode="decimal" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>

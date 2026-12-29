@@ -47,6 +47,8 @@ export const inspectionSchema = z.object({
   turnoverId: z.string().min(1, "Turnover ID is required"),
   apartmentId: z.string().min(1, "Apartment ID is required"),
   scheduledAt: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "This field must be a valid datetime"),
+  previousScheduledAt: z.string().optional(), // The time the inspection had before it was last moved
+  moveCount: z.number().optional(), // How many times it was moved to another time; not set while never moved
   assignedToEmail: z.string().email("Invalid email format").optional(),
   inspectorName: z.string().min(1, "Inspector name is required"),
   locationNotes: z.string().optional(),
@@ -58,6 +60,8 @@ export const inspectionSchema = z.object({
   passedAt: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/, "This field must be a valid datetime").optional(), // Mark optional due to spec ambiguity
   certificateUrl: z.string().url("Certificate URL must be a valid URL").optional(),
   checklist: z.string().optional(),
+  cancelledAt: z.string().optional(), // Set when the inspection is cancelled
+  cancellationReason: z.string().optional(),
 });
 export type Inspection = z.infer<typeof inspectionSchema>;
 
@@ -93,6 +97,11 @@ export const renovationCaseSchema = z.object({
   currentRent: z.string().regex(/^\d+(\.\d{1,2})?$/, "Current rent must be a valid number string").optional(),
   projectedRent: z.string().regex(/^\d+(\.\d{1,2})?$/, "Projected rent must be a valid number string").optional(),
   decisionReason: z.string().optional(),
+  // Worked out by the server from the work orders: amounts with two decimals, null when not known.
+  estimatedCost: z.string().nullable().optional(),
+  workOrdersCost: z.string().nullable().optional(),
+  costDifference: z.string().nullable().optional(),
+  overBudget: z.boolean().optional(),
 });
 export type RenovationCase = z.infer<typeof renovationCaseSchema>;
 
@@ -115,6 +124,8 @@ export const workOrderSchema = z.object({
   completionNotes: z.string().optional(),
   photosUrl: z.string().url("Photos URL must be a valid URL").optional(),
   varianceNotes: z.string().optional(),
+  labourCost: z.string().optional(), // Recorded when the work order is completed
+  materialsCost: z.string().optional(),
 });
 export type WorkOrder = z.infer<typeof workOrderSchema>;
 
@@ -125,6 +136,10 @@ export const apartmentSchema = z.object({
   floorAreaSqm: z.string().regex(/^\d+(\.\d{1,2})?$/, "Floor area must be a valid number string"),
   bedrooms: z.string().regex(/^\d+$/, "Bedrooms must be a number string"),
   status: z.string().min(1, "Status is required"),
+  emptySince: z.string().nullable().optional(), // When it last became empty; null while it has a tenant
+  daysEmpty: z.number().nullable().optional(), // Whole days it has been empty, from the server; null while it has a tenant
+  note: z.string().nullable().optional(), // What the next person should know about it; null once cleared
+  noteUpdatedAt: z.string().nullable().optional(), // When the note was last saved; null once cleared
 });
 export type Apartment = z.infer<typeof apartmentSchema>;
 
@@ -199,6 +214,11 @@ export const rentSummarySchema = z.object({
 });
 export type RentSummary = z.infer<typeof rentSummarySchema>;
 
+export const renovationCostSummarySchema = z.object({
+  overBudgetCasesCount: z.number(),
+});
+export type RenovationCostSummary = z.infer<typeof renovationCostSummarySchema>;
+
 export const issueMonthlyRentChargesResultSchema = z.object({
   month: z.string(),
   charged: z.array(rentChargeSchema.pick({ id: true, leaseId: true, month: true, amount: true })),
@@ -254,6 +274,25 @@ export const scheduleInspectionRequestSchema = inspectionSchema.pick({
   nextActorEmail: z.string().email("Invalid email format").optional(),
 });
 export type ScheduleInspectionRequest = z.infer<typeof scheduleInspectionRequestSchema>;
+
+// An inspection can be moved to another time at most this many times; the server refuses a further move.
+export const MAX_INSPECTION_MOVES = 3;
+
+// Moves an inspection to another time, gives it to another inspector, or both.
+export const rescheduleInspectionRequestSchema = inspectionSchema.pick({
+  id: true,
+  scheduledAt: true,
+}).extend({
+  // Left empty, the inspection keeps its inspector
+  assignedToEmail: z.string().email("Invalid email format").or(z.literal("")),
+});
+export type RescheduleInspectionRequest = z.infer<typeof rescheduleInspectionRequestSchema>;
+
+export const cancelInspectionRequestSchema = z.object({
+  id: z.string().min(1, "Inspection is required"),
+  reason: z.string().trim().min(1, "A reason is required"),
+});
+export type CancelInspectionRequest = z.infer<typeof cancelInspectionRequestSchema>;
 
 export const markLeaseEndedRequestSchema = leaseSchema.pick({
   id: true,
@@ -362,6 +401,9 @@ export const scheduleWorkOrderRequestSchema = workOrderSchema.pick({
 }).extend({
   materialsReady: z.string().regex(/^(true|false)$/i, "Materials ready must be 'true' or 'false'").optional(),
   nextActorEmail: z.string().email("Invalid email format").optional(),
+}).refine((data) => !data.startDate || !data.endDate || data.endDate >= data.startDate, {
+  message: "End date cannot be before start date",
+  path: ["endDate"],
 });
 export type ScheduleWorkOrderRequest = z.infer<typeof scheduleWorkOrderRequestSchema>;
 
@@ -374,6 +416,8 @@ export const completeWorkOrderRequestSchema = workOrderSchema.pick({
 }).extend({
   photosUrl: z.string().url("Photos URL must be a valid URL").optional(),
   varianceNotes: z.string().optional(),
+  labourCost: z.string().trim().regex(/^\d+(\.\d{1,2})?$/, "Labour cost must be 0 or more, with at most two decimals"),
+  materialsCost: z.string().trim().regex(/^\d+(\.\d{1,2})?$/, "Materials cost must be 0 or more, with at most two decimals"),
   nextActorEmail: z.string().email("Invalid email format").optional(),
 });
 export type CompleteWorkOrderRequest = z.infer<typeof completeWorkOrderRequestSchema>;
@@ -418,6 +462,16 @@ export const createApartmentRequestSchema = apartmentSchema.pick({
   status: true,
 });
 export type CreateApartmentRequest = z.infer<typeof createApartmentRequestSchema>;
+
+// The server refuses a longer note, after trimming spaces from both ends.
+export const MAX_APARTMENT_NOTE_LENGTH = 500;
+
+// One note per apartment, which replaces the earlier one. An empty note clears it.
+export const writeApartmentNoteRequestSchema = z.object({
+  apartmentId: z.string().min(1, "Apartment is required"),
+  note: z.string().trim().max(MAX_APARTMENT_NOTE_LENGTH, `A note can be at most ${MAX_APARTMENT_NOTE_LENGTH} characters.`),
+});
+export type WriteApartmentNoteRequest = z.infer<typeof writeApartmentNoteRequestSchema>;
 
 export const issueMonthlyRentChargesRequestSchema = z.object({
   month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Month must be YYYY-MM"),

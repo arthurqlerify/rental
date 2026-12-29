@@ -66,9 +66,11 @@ const WorkOrdersPage = () => {
       <Dialog open={isScheduleWorkOrderFormOpen} onOpenChange={setIsScheduleWorkOrderFormOpen}>
         <DialogContent className="sm:max-w-[425px]">
           <DialogHeader>
-            <DialogTitle>Schedule Work Order</DialogTitle>
+            <DialogTitle>{selectedWorkOrder?.startDate ? "Reschedule Work Order" : "Schedule Work Order"}</DialogTitle>
             <DialogDescription>
-              Schedule the selected work order with a crew and dates.
+              {selectedWorkOrder?.startDate
+                ? "Move the selected work order to other dates or another crew."
+                : "Schedule the selected work order with a crew and dates."}
             </DialogDescription>
           </DialogHeader>
           <ScheduleWorkOrderForm workOrder={selectedWorkOrder} onSuccess={handleFormSuccess} />
@@ -76,11 +78,11 @@ const WorkOrdersPage = () => {
       </Dialog>
 
       <Dialog open={isCompleteWorkOrderFormOpen} onOpenChange={setIsCompleteWorkOrderFormOpen}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent className="sm:max-w-[425px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Complete Work Order</DialogTitle>
             <DialogDescription>
-              Mark the work order as complete and add completion details.
+              Mark the work order as complete and record what it cost.
             </DialogDescription>
           </DialogHeader>
           <CompleteWorkOrderForm workOrder={selectedWorkOrder} onSuccess={handleFormSuccess} />

@@ -16,6 +16,11 @@ router.post('/', async (req, res) => {
       nextActorEmail,
     } = req.body;
 
+    // The dates are checked by the command; a crew name of only spaces counts as none.
+    if (!id || !startDate || !endDate || !crewName || !String(crewName).trim()) {
+      return res.status(400).json({ message: 'Missing required fields: id, startDate, endDate and crewName are required.' });
+    }
+
     const result = await ScheduleWorkOrderCommand.execute({
       id,
       apartmentId,

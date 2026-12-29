@@ -1,4 +1,5 @@
-const API_BASE_URL = "https://rental-app-ubtc.onrender.com/api/v1";
+// Set VITE_API_BASE_URL to reach another server. Without it, Vite's dev server forwards /api/v1 to a local server.
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "/api/v1").replace(/\/+$/, "");
 
 type HttpMethod = "GET" | "POST" | "PUT" | "DELETE" | "PATCH";
 

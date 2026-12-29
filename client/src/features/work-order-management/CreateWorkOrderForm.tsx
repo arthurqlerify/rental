@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -30,6 +31,7 @@ import {
 } from "@/lib/validators";
 import { useCreateWorkOrder } from "@/api/workOrders";
 import { useGetAllRenovationCases } from "@/api/renovationCases";
+import { selectedPlanLevel } from "@/features/renovation-management/selectedPlanLevel";
 import { useGetAllTurnovers } from "@/api/turnovers";
 import { useGetAllApartments } from "@/api/apartments";
 import { useEffect } from "react";
@@ -54,7 +56,11 @@ export const CreateWorkOrderForm = ({ onSuccess, renovationCaseId }: CreateWorkO
   });
 
   const createWorkOrderMutation = useCreateWorkOrder();
-  const { data: renovationCases } = useGetAllRenovationCases();
+  const {
+    data: renovationCases,
+    isLoading: isLoadingRenovationCases,
+    isError: isRenovationCasesError,
+  } = useGetAllRenovationCases();
   const { data: turnovers } = useGetAllTurnovers();
   const { data: apartments } = useGetAllApartments();
 
@@ -72,6 +78,17 @@ export const CreateWorkOrderForm = ({ onSuccess, renovationCaseId }: CreateWorkO
     }
   }, [selectedRenovationCase, form]);
 
+  // A work order follows a selected renovation plan, so only cases with a plan selected are offered.
+  const casesWithPlan = (renovationCases ?? []).filter((rc: RenovationCase) => selectedPlanLevel(rc));
+
+  const renovationCasePlaceholder = isLoadingRenovationCases
+    ? "Loading renovation cases..."
+    : isRenovationCasesError
+      ? "Renovation cases could not be loaded."
+      : casesWithPlan.length === 0
+        ? "No renovation case has a plan selected yet."
+        : "Select a renovation case";
+
   const onSubmit = async (data: CreateWorkOrderRequest) => {
     await createWorkOrderMutation.mutateAsync(data);
     onSuccess();
@@ -86,16 +103,20 @@ export const CreateWorkOrderForm = ({ onSuccess, renovationCaseId }: CreateWorkO
           render={({ field }) => (
             <FormItem>
               <FormLabel>Renovation Case</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value} disabled={!!renovationCaseId}>
+              <Select
+                onValueChange={field.onChange}
+                defaultValue={field.value}
+                disabled={!!renovationCaseId || casesWithPlan.length === 0}
+              >
                 <FormControl>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select a renovation case" />
+                    <SelectValue placeholder={renovationCasePlaceholder} />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
-                  {renovationCases?.map((rc: RenovationCase) => (
+                  {casesWithPlan.map((rc: RenovationCase) => (
                     <SelectItem key={rc.id} value={rc.id}>
-                      {rc.id} ({rc.apartmentId})
+                      {rc.id} ({rc.apartmentId}, {selectedPlanLevel(rc)})
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -110,10 +131,11 @@ export const CreateWorkOrderForm = ({ onSuccess, renovationCaseId }: CreateWorkO
           render={({ field }) => (
             <FormItem>
               <FormLabel>Turnover ID</FormLabel>
-              <Select onValueChange={field.onChange} value={field.value} disabled={!!selectedRenovationCase}>
+              {/* The turnover is the renovation case's turnover, so it can't disagree with it */}
+              <Select value={field.value} disabled>
                 <FormControl>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select a turnover" />
+                    <SelectValue placeholder="Select a renovation case first" />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
@@ -124,6 +146,7 @@ export const CreateWorkOrderForm = ({ onSuccess, renovationCaseId }: CreateWorkO
                   ))}
                 </SelectContent>
               </Select>
+              <FormDescription>Set from the renovation case.</FormDescription>
               <FormMessage />
             </FormItem>
           )}
@@ -134,10 +157,11 @@ export const CreateWorkOrderForm = ({ onSuccess, renovationCaseId }: CreateWorkO
           render={({ field }) => (
             <FormItem>
               <FormLabel>Apartment ID</FormLabel>
-              <Select onValueChange={field.onChange} value={field.value} disabled={!!selectedRenovationCase}>
+              {/* The apartment is the renovation case's apartment, so it can't disagree with it */}
+              <Select value={field.value} disabled>
                 <FormControl>
                   <SelectTrigger>
-                    <SelectValue placeholder="Select an apartment" />
+                    <SelectValue placeholder="Select a renovation case first" />
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
@@ -148,6 +172,7 @@ export const CreateWorkOrderForm = ({ onSuccess, renovationCaseId }: CreateWorkO
                   ))}
                 </SelectContent>
               </Select>
+              <FormDescription>Set from the renovation case.</FormDescription>
               <FormMessage />
             </FormItem>
           )}
