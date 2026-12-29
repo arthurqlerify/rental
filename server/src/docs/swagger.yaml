@@ -321,7 +321,7 @@ paths:
   /complete-work-order:
     post:
       summary: Complete Work Order
-      description: Executes the "Complete Work Order" command. ...
+      description: Executes the "Complete Work Order" command. Records that the work was done, with its actual dates, notes and photos, and what it cost - labourCost and materialsCost. Each cost is required and must be 0 or more, with at most two decimals, given as text or a number; it is kept as text with two decimals ('450.00'). Completing a work order again replaces its costs rather than adding to them. The costs of completed work orders add up to the workOrdersCost of their renovation case. Refused when no work order exists with the given id, and when labourCost or materialsCost is missing, negative or not an amount with at most two decimals ("Labour cost must be an amount of 0 or more." or "Materials cost must be an amount of 0 or more."), in that order.
       operationId: completeWorkOrder
       tags:
         - RentalManagementService
@@ -591,7 +591,7 @@ paths:
   /get-all-renovation-cases:
     get:
       summary: Get All Renovation Cases
-      description: Retrieves data based on the "Get All Renovation Cases" query. This is a synchronous query operation.
+      description: Retrieves data based on the "Get All Renovation Cases" query. This is a synchronous query operation. Each renovation case comes with what its work orders cost against the estimate of its selected plan, worked out when it is read - estimatedCost, workOrdersCost, costDifference and overBudget. The estimate is costGood, costBetter or costPremium, for the selectedLevel good, better or premium (ignoring upper and lower case and spaces at either end). workOrdersCost adds up the labourCost and materialsCost of the case's completed work orders; a work order not completed yet adds nothing, nor does one completed before its costs were recorded. A case is over budget when workOrdersCost is more than 10% over estimatedCost, so exactly 10% over is not. Without a plan, or without an estimate for its level, estimatedCost and costDifference are null and the case is never over budget; while none of its work orders has costs recorded, workOrdersCost and costDifference are null.
       operationId: getAllRenovationCases
       tags:
         - RentalManagementService
@@ -604,6 +604,22 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/RenovationCase'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /get-renovation-cost-summary:
+    get:
+      summary: Get Renovation Cost Summary
+      description: Retrieves how many renovation cases are over budget - their work orders cost more than 10% over the estimate of the selected plan, as overBudget in Get All Renovation Cases. Every case counts, also those whose work is finished.
+      operationId: getRenovationCostSummary
+      tags:
+        - RentalManagementService
+      responses:
+        '200':
+          description: Successful retrieval of data.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenovationCostSummary'
         '400':
           $ref: '#/components/responses/BadRequest'
   /get-all-work-orders:
@@ -1170,6 +1186,29 @@ components:
           type: string
           description: The decisionReason of the Renovation Case.
           example: ROI ok
+        estimatedCost:
+          type: string
+          nullable: true
+          readOnly: true
+          description: Only in Get All Renovation Cases. The estimate of the selected plan - costGood, costBetter or costPremium for the selectedLevel - with two decimals; null without a plan or without an estimate for its level.
+          example: '1800.00'
+        workOrdersCost:
+          type: string
+          nullable: true
+          readOnly: true
+          description: Only in Get All Renovation Cases. The labourCost and materialsCost of the case's completed work orders added up, with two decimals; null while none of them has costs recorded.
+          example: '1950.50'
+        costDifference:
+          type: string
+          nullable: true
+          readOnly: true
+          description: Only in Get All Renovation Cases. workOrdersCost minus estimatedCost, with two decimals, so more than 0 is over the estimate and less than 0 under it; null unless both are known.
+          example: '150.50'
+        overBudget:
+          type: boolean
+          readOnly: true
+          description: Only in Get All Renovation Cases. True when workOrdersCost is more than 10% over estimatedCost; false when it is not, and when either is null.
+          example: false
       required:
         - id
         - turnoverId
@@ -1250,6 +1289,14 @@ components:
           type: string
           description: The varianceNotes of the Work Order.
           example: +1 day better scope
+        labourCost:
+          type: string
+          description: What the labour cost, with two decimals. Recorded by Complete Work Order; absent on a work order not completed yet, or completed before costs were recorded.
+          example: '900.00'
+        materialsCost:
+          type: string
+          description: What the materials cost, with two decimals. Recorded by Complete Work Order; absent on a work order not completed yet, or completed before costs were recorded.
+          example: '300.00'
       required:
         - id
         - renovationCaseId
@@ -1755,6 +1802,14 @@ components:
         varianceNotes:
           type: string
           example: +1 day better scope
+        labourCost:
+          type: string
+          description: What the labour cost - 0 or more, with at most two decimals.
+          example: '900'
+        materialsCost:
+          type: string
+          description: What the materials cost - 0 or more, with at most two decimals.
+          example: '300.50'
         nextActorEmail:
           type: string
           example: crew@rentco.com
@@ -1764,6 +1819,8 @@ components:
         - actualStartDate
         - actualEndDate
         - completionNotes
+        - labourCost
+        - materialsCost
     PassFinalInspectionRequest:
       type: object
       properties:
@@ -2088,6 +2145,15 @@ components:
         - totalOutstanding
         - totalOverdue
         - overdueLeasesCount
+    RenovationCostSummary:
+      type: object
+      properties:
+        overBudgetCasesCount:
+          type: integer
+          description: How many renovation cases are over budget, also those whose work is finished.
+          example: 2
+      required:
+        - overBudgetCasesCount
     IssueMonthlyRentChargesResult:
       type: object
       properties:

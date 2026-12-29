@@ -5,6 +5,8 @@ import { useGetAllWorkOrders } from "@/api/workOrders";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Pencil, CheckSquare, CalendarPlus } from "lucide-react";
+import { formatMoney } from "@/features/rent-management/formatRent";
+import { sumAmounts } from "./sumAmounts";
 
 interface WorkOrderListProps {
   onScheduleWorkOrder: (workOrder: WorkOrder) => void;
@@ -19,6 +21,7 @@ const workOrderColumns = (
     accessorKey: "id",
     header: "ID",
     cell: (row: WorkOrder) => <div className="font-medium">{row.id}</div>,
+    footer: () => "Total",
   },
   {
     accessorKey: "apartmentId",
@@ -46,6 +49,18 @@ const workOrderColumns = (
     accessorKey: "actualEndDate",
     header: "Actual End",
     cell: (row: WorkOrder) => (row.actualEndDate ? format(new Date(row.actualEndDate), "PPP") : "N/A"),
+  },
+  {
+    accessorKey: "labourCost",
+    header: "Labour Cost",
+    cell: (row: WorkOrder) => formatMoney(row.labourCost),
+    footer: (rows: WorkOrder[]) => formatMoney(sumAmounts(rows.map((row) => row.labourCost))),
+  },
+  {
+    accessorKey: "materialsCost",
+    header: "Materials Cost",
+    cell: (row: WorkOrder) => formatMoney(row.materialsCost),
+    footer: (rows: WorkOrder[]) => formatMoney(sumAmounts(rows.map((row) => row.materialsCost))),
   },
   {
     accessorKey: "actions",

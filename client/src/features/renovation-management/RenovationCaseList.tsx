@@ -4,7 +4,10 @@ import { DataTable } from "@/components/shared/DataTable";
 import { useGetAllRenovationCases } from "@/api/renovationCases";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Pencil, FilePlus, DollarSign, CheckSquare, Columns } from "lucide-react";
+import { formatMoney } from "@/features/rent-management/formatRent";
+import { formatCostDifference } from "./formatCostDifference";
 
 interface RenovationCaseListProps {
   onCreateRenovationReport: (caseItem: RenovationCase) => void;
@@ -44,6 +47,30 @@ const renovationCaseColumns = (
     accessorKey: "selectedLevel",
     header: "Selected Level",
     cell: (row: RenovationCase) => row.selectedLevel || "N/A",
+  },
+  {
+    accessorKey: "estimatedCost",
+    header: "Estimate",
+    cell: (row: RenovationCase) => formatMoney(row.estimatedCost ?? undefined),
+  },
+  {
+    accessorKey: "workOrdersCost",
+    header: "Actual Cost",
+    cell: (row: RenovationCase) =>
+      row.workOrdersCost ? formatMoney(row.workOrdersCost) : <span className="whitespace-nowrap text-muted-foreground">No costs yet</span>,
+  },
+  {
+    accessorKey: "costDifference",
+    header: "Difference",
+    cell: (row: RenovationCase) =>
+      row.costDifference && row.estimatedCost ? (
+        <div className="space-y-1">
+          <div className="whitespace-nowrap">{formatCostDifference(row.costDifference, row.estimatedCost)}</div>
+          {row.overBudget && <Badge variant="destructive">Over budget</Badge>}
+        </div>
+      ) : (
+        "N/A"
+      ),
   },
   {
     accessorKey: "projectedRent",
